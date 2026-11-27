@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'chandrachandan16@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'updatedAt'])
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['reviewer', 'operator', 'admin']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'missionId', 'scenarioId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'missionId', 'scenarioId', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 64
+        && data.scenarioId is string && data.scenarioId.size() >= 1 && data.scenarioId.size() <= 64
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'missionId', 'reportType', 'title', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'missionId', 'reportType', 'title', 'summary', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 64
+        && data.reportType in ['mission-overview', 'terrain', 'solar', 'orbital', 'rover', 'ai-summary', 'complete-brief']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 4000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'model', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'model', 'messageCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 64
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Connection probe document for startup verification (read-only)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // PII isolated strictly to owner or admin
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && isVerifiedUser() && (request.auth.uid == userId || isAdmin());
+      allow create: if isValidId(userId) && isValidId(docId) && isVerifiedUser()
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && (incoming().role == 'reviewer' || isAdmin());
+      allow update: if isValidId(userId) && isValidId(docId) && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && (
+          isAdmin() ||
+          (request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().uid == existing().uid)
+        );
+      allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+    }
+
+    // User-owned mission workspaces
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(workspaceId) && isVerifiedUser()
+        && isValidWorkspace(incoming())
+        && incoming().id == workspaceId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(workspaceId) && isVerifiedUser()
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['missionId', 'scenarioId', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(workspaceId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // User-owned mission reports (immutable once created)
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reportId) && isVerifiedUser()
+        && isValidReport(incoming())
+        && incoming().id == reportId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reportId) && isAdmin() && isValidReport(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(reportId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // User-owned LUNA AI conversations
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(conversationId) && isVerifiedUser()
+        && isValidConversation(incoming())
+        && incoming().id == conversationId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(conversationId) && isVerifiedUser()
+        && isValidConversation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'model', 'messageCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(conversationId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

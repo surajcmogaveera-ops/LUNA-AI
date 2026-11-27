@@ -1,0 +1,12 @@
+{
+  "name": "Lunar AI",
+  "description": "Lunar Risk Desk — AI-powered aerospace mission intelligence and risk review platform combining lunar terrain intelligence, NOAA GOES solar activity, historical orbital conjunction intelligence, ESP32 tabletop rover operations, 3D lunar environment, and LUNA AI RAG workspace.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
