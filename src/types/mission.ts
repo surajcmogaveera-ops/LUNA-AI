@@ -2,6 +2,7 @@ export type TruthLabel = 'LIVE' | 'SAMPLE' | 'HISTORICAL' | 'SIMULATED' | 'PRELI
 
 export type NavSection =
   | 'overview'
+  | 'analytics'
   | 'terrain'
   | 'solar'
   | 'orbital'

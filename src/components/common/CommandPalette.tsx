@@ -18,20 +18,21 @@ interface CommandPaletteProps {
   onSelectAiPrompt?: (prompt: string) => void;
 }
 
-const QUICK_COMMANDS: Array<{ label: string; keywords: string; section: NavSection; hint: string }> = [
-  { label: 'Mission Overview Workspace', keywords: 'home dashboard overview', section: 'overview', hint: 'Nav' },
-  { label: 'Lunar Terrain Intelligence & Analog Map', keywords: 'terrain crater shackleton map 3d shadow', section: 'terrain', hint: 'Terrain' },
-  { label: 'Solar Activity Intelligence (NOAA GOES)', keywords: 'solar flare noaa goes xray flux blackout', section: 'solar', hint: 'Solar' },
-  { label: 'Orbital Conjunction & Debris Tracking', keywords: 'orbital conjunction lro capstone debris kepler', section: 'orbital', hint: 'Orbital' },
-  { label: 'Tabletop Rover Operations', keywords: 'rover esp32 ultrasonic camera stop', section: 'rover', hint: 'Hardware' },
-  { label: 'LUNA AI & Multimodal Studio', keywords: 'luna ai chat gemini rag image video voice', section: 'luna-ai', hint: 'AI' },
-  { label: 'Evidence Explorer & Provenance Graph', keywords: 'evidence provenance graph trace', section: 'evidence', hint: 'Trace' },
-  { label: 'Mission Scenario Simulator', keywords: 'scenario simulator compare', section: 'simulator', hint: 'Sim' },
-  { label: 'Mission Report Generator (PDF / CSV)', keywords: 'report pdf brief export drive', section: 'reports', hint: 'Export' },
-  { label: 'Knowledge Base & Google Drive Sync', keywords: 'knowledge rag document drive upload', section: 'knowledge', hint: 'RAG' },
-  { label: 'Data Sources & Validation Health', keywords: 'data sources health refresh', section: 'data-sources', hint: 'Health' },
-  { label: 'System Monitoring & Alert Center', keywords: 'monitoring alerts audit log', section: 'monitoring', hint: 'Alerts' },
-  { label: 'Settings & Account Authentication', keywords: 'settings theme sign in dark light', section: 'settings', hint: 'Config' },
+const QUICK_COMMANDS: Array<{ label: string; keywords: string; section: NavSection; hint: string; pillar: string }> = [
+  { label: 'Mission Overview Workspace', keywords: 'home dashboard overview', section: 'overview', hint: 'Overview', pillar: '01. Command Center' },
+  { label: 'Mission Analytics (Progress, Fuel & +24h Projection)', keywords: 'analytics charts progress fuel propellant telemetry trends recharts projection', section: 'analytics', hint: 'Charts', pillar: '01. Command Center' },
+  { label: 'Mission Scenario Simulator', keywords: 'scenario simulator compare', section: 'simulator', hint: 'Sim', pillar: '01. Command Center' },
+  { label: 'Lunar Terrain Intelligence & Analog Map', keywords: 'terrain crater shackleton map 3d shadow', section: 'terrain', hint: 'Terrain', pillar: '02. Scientific Domains' },
+  { label: 'Solar Activity Intelligence (NOAA GOES)', keywords: 'solar flare noaa goes xray flux blackout', section: 'solar', hint: 'Solar', pillar: '02. Scientific Domains' },
+  { label: 'Orbital Conjunction & Debris Tracking', keywords: 'orbital conjunction lro capstone debris kepler', section: 'orbital', hint: 'Orbital', pillar: '02. Scientific Domains' },
+  { label: 'Tabletop Rover Operations', keywords: 'rover esp32 ultrasonic camera stop', section: 'rover', hint: 'Hardware', pillar: '02. Scientific Domains' },
+  { label: 'LUNA AI & Multimodal Studio', keywords: 'luna ai chat gemini rag image video voice', section: 'luna-ai', hint: 'AI', pillar: '03. AI & Evidence' },
+  { label: 'Knowledge Base & Google Drive Sync', keywords: 'knowledge rag document drive upload', section: 'knowledge', hint: 'RAG', pillar: '03. AI & Evidence' },
+  { label: 'Evidence Explorer & Provenance Graph', keywords: 'evidence provenance graph trace', section: 'evidence', hint: 'Trace', pillar: '03. AI & Evidence' },
+  { label: 'Mission Report Generator (PDF / CSV)', keywords: 'report pdf brief export drive', section: 'reports', hint: 'Export', pillar: '03. AI & Evidence' },
+  { label: 'Data Sources & Validation Health', keywords: 'data sources health refresh', section: 'data-sources', hint: 'Health', pillar: '04. Operations' },
+  { label: 'System Monitoring & Alert Center', keywords: 'monitoring alerts audit log', section: 'monitoring', hint: 'Alerts', pillar: '04. Operations' },
+  { label: 'Settings & Account Authentication', keywords: 'settings theme sign in dark light', section: 'settings', hint: 'Config', pillar: '04. Operations' },
 ];
 
 export function CommandPalette({ open, onClose, onNavigate, onSelectAiPrompt }: CommandPaletteProps) {
@@ -74,8 +75,18 @@ export function CommandPalette({ open, onClose, onNavigate, onSelectAiPrompt }: 
 
   const qLower = query.trim().toLowerCase();
   const filteredNav = QUICK_COMMANDS.filter(
-    (c) => !qLower || c.label.toLowerCase().includes(qLower) || c.keywords.toLowerCase().includes(qLower)
+    (c) =>
+      !qLower ||
+      c.label.toLowerCase().includes(qLower) ||
+      c.keywords.toLowerCase().includes(qLower) ||
+      c.pillar.toLowerCase().includes(qLower)
   );
+
+  const groupedNav = filteredNav.reduce<Record<string, typeof filteredNav>>((acc, item) => {
+    if (!acc[item.pillar]) acc[item.pillar] = [];
+    acc[item.pillar].push(item);
+    return acc;
+  }, {});
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/70 pt-20 px-4" onClick={onClose}>
@@ -103,7 +114,7 @@ export function CommandPalette({ open, onClose, onNavigate, onSelectAiPrompt }: 
           </button>
         </div>
 
-        <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+        <div className="max-h-[440px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
           {query.trim().length > 3 && onSelectAiPrompt && (
             <button
               type="button"
@@ -121,7 +132,7 @@ export function CommandPalette({ open, onClose, onNavigate, onSelectAiPrompt }: 
                     Ask LUNA AI: &ldquo;{query.trim()}&rdquo;
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Route question with RAG citations & live mission telemetry
+                    Route question with RAG citations &amp; live mission telemetry
                   </div>
                 </div>
               </div>
@@ -160,25 +171,34 @@ export function CommandPalette({ open, onClose, onNavigate, onSelectAiPrompt }: 
           )}
 
           <div className="py-1">
-            <div className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              {loading ? 'Searching workspace...' : 'Workspace Modules'}
-            </div>
-            {filteredNav.map((cmd) => (
-              <button
-                key={cmd.section}
-                type="button"
-                onClick={() => {
-                  onNavigate(cmd.section);
-                  onClose();
-                }}
-                className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Compass className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{cmd.label}</span>
+            {loading && (
+              <div className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                Searching workspace...
+              </div>
+            )}
+            {Object.entries(groupedNav).map(([pillar, items]) => (
+              <div key={pillar} className="py-1">
+                <div className="px-4 py-1 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                  {pillar}
                 </div>
-                <span className="font-mono text-[10px] uppercase text-slate-500">{cmd.hint}</span>
-              </button>
+                {items.map((cmd) => (
+                  <button
+                    key={cmd.section}
+                    type="button"
+                    onClick={() => {
+                      onNavigate(cmd.section);
+                      onClose();
+                    }}
+                    className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Compass className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{cmd.label}</span>
+                    </div>
+                    <span className="font-mono text-[10px] uppercase text-slate-500">{cmd.hint}</span>
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
         </div>

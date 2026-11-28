@@ -3,9 +3,12 @@ import type { User } from 'firebase/auth';
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   Bell,
   BookOpen,
   Bot,
+  ChevronDown,
+  ChevronRight,
   Compass,
   Cpu,
   Database,
@@ -37,6 +40,7 @@ import type {
 import { googleSignIn, initAuth, logout, syncWorkspaceToFirestore, testConnection } from './lib/firebase.ts';
 import { CommandPalette } from './components/common/CommandPalette.tsx';
 import { MissionOverviewView } from './components/views/MissionOverviewView.tsx';
+import { MissionAnalyticsView } from './components/views/MissionAnalyticsView.tsx';
 import { LunarTerrainView } from './components/views/LunarTerrainView.tsx';
 import { SolarIntelligenceView } from './components/views/SolarIntelligenceView.tsx';
 import { OrbitalIntelligenceView } from './components/views/OrbitalIntelligenceView.tsx';
@@ -64,40 +68,51 @@ interface OverviewPayload {
 }
 
 const NAV_GROUPS: Array<{
+  id: string;
   heading: string;
-  items: Array<{ id: NavSection; label: string; icon: typeof Compass }>;
+  shortTitle: string;
+  items: Array<{ id: NavSection; label: string; shortLabel: string; icon: typeof Compass }>;
 }> = [
   {
-    heading: 'Mission Intelligence',
+    id: 'command',
+    heading: '01. Command Center',
+    shortTitle: 'Command Center',
     items: [
-      { id: 'overview', label: 'Mission Overview', icon: Compass },
-      { id: 'terrain', label: 'Lunar Terrain', icon: Mountain },
-      { id: 'solar', label: 'Solar Activity', icon: Sun },
-      { id: 'orbital', label: 'Orbital Events', icon: Orbit },
+      { id: 'overview', label: 'Mission Overview', shortLabel: 'Overview', icon: Compass },
+      { id: 'analytics', label: 'Mission Analytics', shortLabel: 'Analytics', icon: BarChart3 },
+      { id: 'simulator', label: 'Scenario Simulator', shortLabel: 'Simulator', icon: PlayCircle },
     ],
   },
   {
-    heading: 'Robotics & AI',
+    id: 'domains',
+    heading: '02. Scientific Domains',
+    shortTitle: 'Scientific Domains',
     items: [
-      { id: 'rover', label: 'Tabletop Rover', icon: Cpu },
-      { id: 'luna-ai', label: 'LUNA AI & Media', icon: Bot },
-      { id: 'knowledge', label: 'Knowledge Base', icon: BookOpen },
+      { id: 'terrain', label: 'Lunar Terrain & 3D', shortLabel: 'Lunar Terrain', icon: Mountain },
+      { id: 'solar', label: 'Solar Activity', shortLabel: 'Solar Activity', icon: Sun },
+      { id: 'orbital', label: 'Orbital Events', shortLabel: 'Orbital Events', icon: Orbit },
+      { id: 'rover', label: 'Tabletop Rover', shortLabel: 'Rover Ops', icon: Cpu },
     ],
   },
   {
-    heading: 'Analysis & Reports',
+    id: 'ai-evidence',
+    heading: '03. AI & Evidence',
+    shortTitle: 'AI & Evidence',
     items: [
-      { id: 'evidence', label: 'Evidence Explorer', icon: GitBranch },
-      { id: 'simulator', label: 'Mission Simulator', icon: PlayCircle },
-      { id: 'reports', label: 'Mission Reports', icon: FileText },
+      { id: 'luna-ai', label: 'LUNA AI Studio', shortLabel: 'LUNA AI', icon: Bot },
+      { id: 'knowledge', label: 'Knowledge Base', shortLabel: 'Knowledge Base', icon: BookOpen },
+      { id: 'evidence', label: 'Evidence Explorer', shortLabel: 'Evidence Graph', icon: GitBranch },
+      { id: 'reports', label: 'Mission Reports', shortLabel: 'Reports', icon: FileText },
     ],
   },
   {
-    heading: 'Operations',
+    id: 'operations',
+    heading: '04. Operations',
+    shortTitle: 'Operations',
     items: [
-      { id: 'data-sources', label: 'Data Sources', icon: Database },
-      { id: 'monitoring', label: 'System Monitoring', icon: Bell },
-      { id: 'settings', label: 'Settings', icon: Settings },
+      { id: 'data-sources', label: 'Data Sources', shortLabel: 'Data Sources', icon: Database },
+      { id: 'monitoring', label: 'System Monitoring', shortLabel: 'Monitoring', icon: Bell },
+      { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
     ],
   },
 ];
@@ -105,6 +120,7 @@ const NAV_GROUPS: Array<{
 export default function App() {
   const [section, setSection] = useState<NavSection>('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('lrd_theme') as 'dark' | 'light') || 'dark';
@@ -119,6 +135,15 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
   const [refreshingSolar, setRefreshingSolar] = useState(false);
+
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const activeGroup =
+    NAV_GROUPS.find((grp) => grp.items.some((item) => item.id === section)) ?? NAV_GROUPS[0];
+  const activeNavItem =
+    activeGroup.items.find((item) => item.id === section) ?? activeGroup.items[0];
 
   const notify = useCallback((msg: string, tone: 'info' | 'error' = 'info') => {
     setToast({ msg, tone });
@@ -278,19 +303,23 @@ export default function App() {
         {/* Desktop Collapsible Sidebar */}
         <aside
           className={`hidden md:flex flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07101f] transition-all shrink-0 ${
-            sidebarCollapsed ? 'w-16' : 'w-60'
+            sidebarCollapsed ? 'w-16' : 'w-64'
           }`}
         >
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-3.5 h-14">
             {!sidebarCollapsed && (
-              <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => setSection('overview')}
+                className="min-w-0 text-left focus:outline-none"
+              >
                 <div className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
                   LUNAR RISK DESK
                 </div>
                 <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-sky-700 dark:text-cyan-400">
                   MISSION INTELLIGENCE
                 </div>
-              </div>
+              </button>
             )}
             <button
               type="button"
@@ -302,47 +331,60 @@ export default function App() {
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto p-2.5 space-y-4">
-            {NAV_GROUPS.map((grp) => (
-              <div key={grp.heading} className="space-y-0.5">
-                {!sidebarCollapsed && (
-                  <div className="px-2.5 pb-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
-                    {grp.heading}
-                  </div>
-                )}
-                {grp.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = section === item.id;
-                  return (
+          <nav className="flex-1 overflow-y-auto p-2.5 space-y-3">
+            {NAV_GROUPS.map((grp) => {
+              const isGroupCollapsed = Boolean(collapsedGroups[grp.id]);
+              return (
+                <div key={grp.id} className="space-y-0.5">
+                  {!sidebarCollapsed && (
                     <button
-                      key={item.id}
                       type="button"
-                      onClick={() => setSection(item.id)}
-                      title={item.label}
-                      className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-medium transition-colors ${
-                        active
-                          ? 'bg-sky-500/10 text-sky-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-sky-500/30 dark:border-cyan-500/30'
-                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent'
-                      }`}
+                      onClick={() => toggleGroup(grp.id)}
+                      className="flex w-full items-center justify-between px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                      {!sidebarCollapsed && item.id === 'monitoring' && unackCount > 0 && (
-                        <span className="ml-auto font-mono text-[10px] font-bold text-amber-600 dark:text-amber-300">
-                          {unackCount}
-                        </span>
+                      <span className="truncate">{grp.heading}</span>
+                      {isGroupCollapsed ? (
+                        <ChevronRight className="h-3 w-3 shrink-0" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3 shrink-0" />
                       )}
                     </button>
-                  );
-                })}
-              </div>
-            ))}
+                  )}
+                  {(!isGroupCollapsed || sidebarCollapsed) &&
+                    grp.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSection(item.id)}
+                          title={item.label}
+                          className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                            active
+                              ? 'bg-sky-500/10 text-sky-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-sky-500/30 dark:border-cyan-500/30'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                          {!sidebarCollapsed && item.id === 'monitoring' && unackCount > 0 && (
+                            <span className="ml-auto font-mono text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                              {unackCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+              );
+            })}
           </nav>
 
           {!sidebarCollapsed && (
-            <div className="border-t border-slate-200 dark:border-slate-800 p-3 text-[10px] font-mono text-slate-500">
+            <div className="border-t border-slate-200 dark:border-slate-800 p-3 text-[10px] font-mono text-slate-500 space-y-0.5">
               <div>EDUCATIONAL PROTOTYPE</div>
-              <div className="mt-0.5 text-slate-400">SEPARATE SCIENTIFIC EVIDENCE</div>
+              <div className="text-slate-400">SEPARATE SCIENTIFIC EVIDENCE</div>
             </div>
           )}
         </aside>
@@ -359,7 +401,7 @@ export default function App() {
               </div>
               <nav className="flex-1 overflow-y-auto p-2.5 space-y-3">
                 {NAV_GROUPS.map((grp) => (
-                  <div key={grp.heading} className="space-y-0.5">
+                  <div key={grp.id} className="space-y-0.5">
                     <div className="px-2.5 pb-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
                       {grp.heading}
                     </div>
@@ -394,36 +436,47 @@ export default function App() {
 
         {/* Main Content Column */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Compact Top Bar */}
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#07101f]/95 px-4 h-14">
+          {/* Compact Workspace Header */}
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#07101f]/95 px-4 sm:px-6 h-14">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="md:hidden rounded p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="md:hidden rounded p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
               >
                 <Menu className="h-4 w-4" />
               </button>
 
+              {/* Active Breadcrumb Location */}
+              <div className="hidden lg:flex items-center gap-2 text-xs whitespace-nowrap shrink-0">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                  {activeGroup.shortTitle}
+                </span>
+                <span className="text-slate-400">/</span>
+                <span className="font-display font-semibold text-slate-900 dark:text-slate-100">
+                  {activeNavItem.label}
+                </span>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                className="flex items-center gap-2 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#050b16] px-3 py-1.5 text-xs text-slate-500 hover:border-cyan-400 min-w-[200px] sm:min-w-[290px]"
+                className="flex items-center gap-2 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#050b16] px-3 py-1.5 text-xs text-slate-500 hover:border-cyan-400 min-w-[180px] sm:min-w-[260px]"
               >
-                <Search className="h-3.5 w-3.5" />
+                <Search className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">Search workspace or ask LUNA...</span>
-                <kbd className="ml-auto font-mono text-[10px] text-slate-400">⌘K</kbd>
+                <kbd className="ml-auto font-mono text-[10px] text-slate-400 shrink-0">⌘K</kbd>
               </button>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                 <Activity className="h-3.5 w-3.5 text-sky-600 dark:text-cyan-400" />
                 <span>{utcClock} UTC</span>
                 {overview && (
                   <>
                     <span>·</span>
-                    <span>{overview.activeMissionId}</span>
+                    <span className="text-slate-700 dark:text-slate-200 font-medium">{overview.activeMissionId}</span>
                   </>
                 )}
               </div>
@@ -455,7 +508,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setSection('settings')}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                 >
                   <span className="max-w-[110px] truncate">{user.displayName || user.email}</span>
                 </button>
@@ -463,7 +516,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setSection('settings')}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded border border-sky-600/50 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 dark:border-cyan-400/50 dark:text-cyan-300"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded border border-sky-600/50 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 dark:border-cyan-400/50 dark:text-cyan-300 whitespace-nowrap"
                 >
                   Sign In
                 </button>
@@ -471,11 +524,50 @@ export default function App() {
             </div>
           </header>
 
+          {/* Suite Sub-Navigation Bar */}
+          <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#060e1b] px-4 sm:px-6">
+            <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4 overflow-x-auto py-2">
+              <div className="flex items-center gap-1.5">
+                <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-wider text-slate-400 mr-2 whitespace-nowrap">
+                  {activeGroup.heading}
+                </span>
+                {activeGroup.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSection(item.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        isActive
+                          ? 'bg-white dark:bg-[#0a1424] text-sky-700 dark:text-cyan-300 border border-slate-300 dark:border-slate-700'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{item.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {overview && (
+                <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+                  <span>Scenario:</span>
+                  <span className="text-slate-800 dark:text-slate-200 font-medium">{overview.activeScenario.name}</span>
+                  <span>·</span>
+                  <span className="text-amber-600 dark:text-amber-300">{overview.activeScenario.workspaceStatus}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Active Workspace Module */}
           <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
             {!overview ? (
               <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-8 text-center font-mono text-xs text-slate-500">
-                Initializing Lunar Risk Desk telemetry & scientific evidence modules...
+                Initializing Lunar Risk Desk telemetry &amp; scientific evidence modules...
               </div>
             ) : (
               <>
@@ -496,6 +588,15 @@ export default function App() {
                     onRefreshSolar={handleRefreshSolar}
                     onGenerateReport={handleGenerateBrief}
                     onAskLunaPrompt={(p) => setPendingAiPrompt(p)}
+                  />
+                )}
+                {section === 'analytics' && (
+                  <MissionAnalyticsView
+                    activeMissionId={overview.activeMissionId}
+                    activeScenario={overview.activeScenario}
+                    solar={overview.solar}
+                    rover={overview.rover}
+                    terrainPlates={overview.terrainPlates}
                   />
                 )}
                 {section === 'terrain' && (
@@ -574,12 +675,26 @@ export default function App() {
             )}
           </main>
 
-          <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#07101f]/80 px-6 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#07101f]/80 px-6 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-3">
             <div>
               <strong>Lunar AI · Lunar Risk Desk</strong> — Independent Aerospace Mission Intelligence Workspace
             </div>
-            <div className="font-mono text-[10px]">
-              Press ⌘K / Ctrl+K for Search · Educational & Research Prototype
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <button type="button" onClick={() => setSection('overview')} className="hover:text-slate-900 dark:hover:text-slate-200">
+                Overview
+              </button>
+              <span aria-hidden="true">·</span>
+              <button type="button" onClick={() => setSection('analytics')} className="hover:text-slate-900 dark:hover:text-slate-200">
+                Analytics
+              </button>
+              <span aria-hidden="true">·</span>
+              <button type="button" onClick={() => setSection('data-sources')} className="hover:text-slate-900 dark:hover:text-slate-200">
+                Data Sources
+              </button>
+              <span aria-hidden="true">·</span>
+              <button type="button" onClick={() => setSection('settings')} className="hover:text-slate-900 dark:hover:text-slate-200">
+                Settings
+              </button>
             </div>
           </footer>
         </div>
