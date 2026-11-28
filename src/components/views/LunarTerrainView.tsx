@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type MouseEvent } from 'react';
-import { Columns, Globe2, Grid3x3, MapPin, Mountain, Plus, Upload, ZoomIn, ZoomOut } from 'lucide-react';
+import { Columns, Compass, Globe2, Grid3x3, MapPin, Mountain, Plus, Upload, ZoomIn, ZoomOut } from 'lucide-react';
 import type { TerrainGridCell, TerrainPlate, TerrainReviewStatus } from '../../types/mission.ts';
 import { TruthBadge } from '../common/TruthBadge.tsx';
 import { ErrorBoundary } from '../common/ErrorBoundary.tsx';
@@ -22,7 +22,7 @@ const CELL_STATUS_COLORS: Record<TerrainReviewStatus, string> = {
 
 export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTerrainViewProps) {
   const [selectedPlateId, setSelectedPlateId] = useState<string>(plates[0]?.id ?? '');
-  const [subTab, setSubTab] = useState<'inspector' | 'compare' | '3d-terrain' | 'analog-map'>('inspector');
+  const [subTab, setSubTab] = useState<'inspector' | 'compare' | 'traverse' | '3d-terrain' | 'analog-map'>('inspector');
   const [showGrid, setShowGrid] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [selectedCell, setSelectedCell] = useState<TerrainGridCell | null>(plates[0]?.cells[0] ?? null);
@@ -32,6 +32,9 @@ export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTer
   const [pendingCoords, setPendingCoords] = useState<{ xPct: number; yPct: number } | null>(null);
   const [comparePlateBId, setComparePlateBId] = useState<string>(plates[1]?.id ?? plates[0]?.id ?? '');
   const [uploading, setUploading] = useState(false);
+  const [obstacleHeightM, setObstacleHeightM] = useState(2.0);
+  const [traverseStartId, setTraverseStartId] = useState<string>(plates[0]?.cells[0]?.id ?? '');
+  const [traverseEndId, setTraverseEndId] = useState<string>(plates[0]?.cells[8]?.id ?? plates[0]?.cells[1]?.id ?? '');
 
   const activePlate = plates.find((p) => p.id === selectedPlateId) ?? plates[0];
   const comparePlateB = plates.find((p) => p.id === comparePlateBId) ?? plates[1] ?? plates[0];
@@ -40,6 +43,8 @@ export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTer
     setSelectedPlateId(id);
     const p = plates.find((pl) => pl.id === id);
     setSelectedCell(p?.cells[0] ?? null);
+    setTraverseStartId(p?.cells[0]?.id ?? '');
+    setTraverseEndId(p?.cells[p.cells.length - 1]?.id ?? '');
     setZoom(1);
   };
 
@@ -138,6 +143,26 @@ export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTer
 
   if (!activePlate) return null;
 
+  const incidenceRad =
+    activePlate.solarIncidenceDeg !== null ? (activePlate.solarIncidenceDeg * Math.PI) / 180 : null;
+  const estimatedShadowLengthM =
+    incidenceRad !== null && activePlate.solarIncidenceDeg !== null && activePlate.solarIncidenceDeg < 89.5
+      ? Number((obstacleHeightM * Math.tan(incidenceRad)).toFixed(2))
+      : null;
+
+  const startCell = activePlate.cells.find((c) => c.id === traverseStartId) ?? activePlate.cells[0];
+  const endCell = activePlate.cells.find((c) => c.id === traverseEndId) ?? activePlate.cells[activePlate.cells.length - 1];
+  const pathCells =
+    startCell && endCell
+      ? activePlate.cells.filter(
+          (c) =>
+            c.row >= Math.min(startCell.row, endCell.row) &&
+            c.row <= Math.max(startCell.row, endCell.row) &&
+            c.col >= Math.min(startCell.col, endCell.col) &&
+            c.col <= Math.max(startCell.col, endCell.col)
+        )
+      : [];
+
   return (
     <div className="space-y-5">
       {/* Header & Mode Switcher */}
@@ -146,12 +171,12 @@ export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTer
           <div className="flex items-center gap-2">
             <Mountain className="h-4 w-4 text-sky-600 dark:text-cyan-400" />
             <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-              SW-1 · Lunar Terrain Intelligence & Analog Network
+              Lunar Terrain Intelligence & Analog Network
             </h1>
             <TruthBadge mode={activePlate.dataMode} compact />
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Inspect grid annotations, permanent-shadow unknowns, custom operator markers, 3D crater relief, and terrestrial analog testbeds.
+            Inspect grid annotations, permanent-shadow unknowns, custom operator markers, shadow geometry, 3D crater relief, and analog testbeds.
           </p>
         </div>
 
@@ -159,6 +184,7 @@ export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTer
           {[
             { id: 'inspector', label: 'Plate & Grid Inspector', icon: Grid3x3 },
             { id: 'compare', label: 'Compare Plates', icon: Columns },
+            { id: 'traverse', label: 'Shadow & Traverse Planner', icon: Compass },
             { id: '3d-terrain', label: '3D Crater Relief', icon: Mountain },
             { id: 'analog-map', label: 'Analog & DSN Map', icon: Globe2 },
           ].map((t) => {
@@ -181,6 +207,110 @@ export function LunarTerrainView({ plates, onPlatesUpdated, onNotify }: LunarTer
           })}
         </div>
       </div>
+
+      {subTab === 'traverse' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Solar Incidence Shadow-Length Estimator
+              </h2>
+              <TruthBadge mode={activePlate.dataMode} compact />
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Computes theoretical horizontal shadow projection (`L = H × tan(incidence)`) on flat ground for the selected plate&apos;s solar incidence angle.
+            </p>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#050b16] p-3">
+                <div className="text-slate-500">Plate Solar Incidence</div>
+                <div className="mt-1 font-mono text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {activePlate.solarIncidenceDeg !== null ? `${activePlate.solarIncidenceDeg}°` : 'UNKNOWN'}
+                </div>
+              </div>
+              <div className="rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#050b16] p-3">
+                <div className="text-slate-500">Projected Shadow Length</div>
+                <div className="mt-1 font-mono text-lg font-bold text-sky-700 dark:text-cyan-400 tabular-nums">
+                  {estimatedShadowLengthM !== null ? `${estimatedShadowLengthM} m` : 'UNKNOWN'}
+                </div>
+              </div>
+            </div>
+            <label className="block text-xs space-y-1">
+              <span className="font-mono text-[11px] text-slate-500">
+                Reference Boulder / Crater Rim Height: <strong>{obstacleHeightM.toFixed(1)} m</strong>
+              </span>
+              <input
+                type="range"
+                min={0.5}
+                max={15}
+                step={0.5}
+                value={obstacleHeightM}
+                onChange={(e) => setObstacleHeightM(Number(e.target.value))}
+                className="w-full"
+              />
+            </label>
+          </div>
+
+          <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Educational Grid Corridor Review
+              </h2>
+              <TruthBadge mode="SIMULATED" compact />
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <label className="space-y-1">
+                <span className="font-mono text-[10px] uppercase text-slate-500">Start Cell</span>
+                <select
+                  value={traverseStartId}
+                  onChange={(e) => setTraverseStartId(e.target.value)}
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#050b16] px-2 py-1.5"
+                >
+                  {activePlate.cells.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.cellCode} ({c.reviewStatus})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-mono text-[10px] uppercase text-slate-500">Target Cell</span>
+                <select
+                  value={traverseEndId}
+                  onChange={(e) => setTraverseEndId(e.target.value)}
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#050b16] px-2 py-1.5"
+                >
+                  {activePlate.cells.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.cellCode} ({c.reviewStatus})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#050b16] p-3 text-xs space-y-1.5">
+              <div className="font-mono text-[11px] text-slate-500">
+                Bounding Corridor Cells ({pathCells.length}):
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {pathCells.map((c) => (
+                  <span
+                    key={c.id}
+                    className={`rounded-sm border px-2 py-0.5 font-mono text-[10px] ${
+                      c.reviewStatus === 'CLEAR FOR REVIEW'
+                        ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
+                        : c.reviewStatus === 'UNKNOWN'
+                        ? 'border-slate-500/50 text-slate-400'
+                        : 'border-amber-500/50 text-amber-600 dark:text-amber-300'
+                    }`}
+                  >
+                    {c.cellCode}: {c.reviewStatus}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {subTab === '3d-terrain' && (
         <ErrorBoundary fallbackTitle="3D Crater Viewport Fault">

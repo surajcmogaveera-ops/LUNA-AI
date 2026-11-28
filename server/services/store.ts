@@ -1042,7 +1042,7 @@ function createInitialData(): LunarStoreData {
     {
       id: 'alt-1',
       severity: 'WARNING',
-      sourceModule: 'Lunar Terrain (SW-1)',
+      sourceModule: 'Lunar Terrain Intelligence',
       timestamp: now,
       title: 'Shackleton PSR Shadow Occlusion in Cells B3, B4, C3',
       description: 'Optical reflectance below threshold inside Shackleton Crater interior. Cells labeled UNKNOWN.',
@@ -1053,7 +1053,7 @@ function createInitialData(): LunarStoreData {
     {
       id: 'alt-2',
       severity: 'INFO',
-      sourceModule: 'Orbital Intelligence (SW-5)',
+      sourceModule: 'Orbital Event Intelligence',
       timestamp: now,
       title: 'Historical Conjunction Archive Loaded (4 Records)',
       description: 'LRO/Chandrayaan-2 (2021) and CAPSTONE/LRO (2023) historical records verified with explicit HISTORICAL provenance.',

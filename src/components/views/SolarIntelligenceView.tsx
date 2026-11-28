@@ -61,7 +61,7 @@ export function SolarIntelligenceView({ solar, onRefresh, refreshing, onAskLunaS
           <div className="flex flex-wrap items-center gap-2">
             <Sun className="h-4 w-4 text-amber-500" />
             <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-              SW-2 · Solar Activity Intelligence (NOAA GOES X-Ray Flux)
+              Solar Activity Intelligence (NOAA GOES X-Ray Flux)
             </h1>
             <TruthBadge mode={solar.dataMode} compact />
           </div>
@@ -114,6 +114,45 @@ export function SolarIntelligenceView({ solar, onRefresh, refreshing, onAskLunaS
           </div>
         </div>
       )}
+
+      {/* NOAA R1-R5 Radio Blackout Reference Scale */}
+      <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-3.5">
+        <div className="mb-2 flex items-center justify-between text-xs">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+            NOAA R-Scale X-Ray Radio Blackout Threshold Reference
+          </span>
+          <span className="font-mono text-[10px] text-slate-500">
+            Window Peak:{' '}
+            <strong className="text-slate-900 dark:text-slate-100">
+              {filteredObservations.length > 0
+                ? `${Math.max(...filteredObservations.map((o) => o.longSafe)).toExponential(2)} W/m²`
+                : 'UNKNOWN'}
+            </strong>
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px] font-mono">
+          {[
+            { code: 'Quiet', range: '< 1e-5', active: (solar.latestLongFlux ?? 0) < 1e-5 },
+            { code: 'R1 Minor', range: 'M1 (1e-5)', active: (solar.latestLongFlux ?? 0) >= 1e-5 && (solar.latestLongFlux ?? 0) < 5e-5 },
+            { code: 'R2 Moderate', range: 'M5 (5e-5)', active: (solar.latestLongFlux ?? 0) >= 5e-5 && (solar.latestLongFlux ?? 0) < 1e-4 },
+            { code: 'R3 Strong', range: 'X1 (1e-4)', active: (solar.latestLongFlux ?? 0) >= 1e-4 && (solar.latestLongFlux ?? 0) < 1e-3 },
+            { code: 'R4 Severe', range: 'X10 (1e-3)', active: (solar.latestLongFlux ?? 0) >= 1e-3 && (solar.latestLongFlux ?? 0) < 2e-3 },
+            { code: 'R5 Extreme', range: 'X20 (2e-3)', active: (solar.latestLongFlux ?? 0) >= 2e-3 },
+          ].map((lvl) => (
+            <div
+              key={lvl.code}
+              className={`rounded-sm border px-2.5 py-1.5 ${
+                lvl.active
+                  ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:border-cyan-400 dark:text-cyan-300 font-semibold'
+                  : 'border-slate-200 dark:border-slate-800 text-slate-500'
+              }`}
+            >
+              <div>{lvl.code}</div>
+              <div className="text-[10px] opacity-80">{lvl.range}</div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Telemetry Summary Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">

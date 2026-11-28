@@ -122,7 +122,7 @@ async function startServer() {
     });
   });
 
-  // Terrain Module (SW-1)
+  // Lunar Terrain Module
   app.get('/api/v1/terrain', (_req: Request, res: Response) => {
     const store = getStore();
     res.json({ plates: store.terrainPlates });
@@ -238,14 +238,14 @@ async function startServer() {
     res.json({ cell, plate });
   });
 
-  // Solar Module (SW-2)
+  // Solar Activity Module
   app.get('/api/v1/solar', async (req: Request, res: Response) => {
     const force = req.query.refresh === 'true';
     const solar = await getSolarData(force);
     res.json(solar);
   });
 
-  // Orbital Module (SW-5)
+  // Orbital Events Module
   app.get('/api/v1/orbital/events', (_req: Request, res: Response) => {
     const store = getStore();
     res.json({ events: store.orbitalEvents });
@@ -422,9 +422,9 @@ async function startServer() {
 
     const structuredTelemetryContext = [
       `ACTIVE SCENARIO: ${activeScenario.name} (${activeScenario.missionIdentifier}) — Workspace Status: ${activeScenario.workspaceStatus}`,
-      `SW-1 TERRAIN [${primaryPlate.dataMode}]: ${primaryPlate.name} (${primaryPlate.region}), solarIncidence=${primaryPlate.solarIncidenceDeg ?? 'UNKNOWN'} deg. Non-clear cells: ${terrainFlags || 'None'}. Limitations: ${primaryPlate.limitations}`,
-      `SW-2 SOLAR [${solar.dataMode}]: Satellite=${solar.satelliteId}, Status=${solar.sourceStatus}, Latest Long Flux (0.1-0.8 nm)=${solar.latestLongFlux !== null ? solar.latestLongFlux.toExponential(2) : 'UNKNOWN'} ${solar.measurementUnits}, Flare Class=${solar.currentFlareClass}, Observed=${solar.latestObservationTimestamp ?? 'UNKNOWN'}.`,
-      `SW-5 ORBITAL [${store.orbitalEvents[0]?.dataMode ?? 'HISTORICAL'}]: Top archive event=${store.orbitalEvents[0]?.eventIdentifier} (${store.orbitalEvents[0]?.primaryObject} vs ${store.orbitalEvents[0]?.secondaryObject}, miss=${store.orbitalEvents[0]?.missDistanceMeters ?? 'UNKNOWN'} m).`,
+      `LUNAR TERRAIN [${primaryPlate.dataMode}]: ${primaryPlate.name} (${primaryPlate.region}), solarIncidence=${primaryPlate.solarIncidenceDeg ?? 'UNKNOWN'} deg. Non-clear cells: ${terrainFlags || 'None'}. Limitations: ${primaryPlate.limitations}`,
+      `SOLAR ACTIVITY [${solar.dataMode}]: Satellite=${solar.satelliteId}, Status=${solar.sourceStatus}, Latest Long Flux (0.1-0.8 nm)=${solar.latestLongFlux !== null ? solar.latestLongFlux.toExponential(2) : 'UNKNOWN'} ${solar.measurementUnits}, Flare Class=${solar.currentFlareClass}, Observed=${solar.latestObservationTimestamp ?? 'UNKNOWN'}.`,
+      `ORBITAL CONJUNCTION [${store.orbitalEvents[0]?.dataMode ?? 'HISTORICAL'}]: Top archive event=${store.orbitalEvents[0]?.eventIdentifier} (${store.orbitalEvents[0]?.primaryObject} vs ${store.orbitalEvents[0]?.secondaryObject}, miss=${store.orbitalEvents[0]?.missDistanceMeters ?? 'UNKNOWN'} m).`,
       `ROVER [${store.rover.dataMode} / ${store.rover.connectionMode}]: Device=${store.rover.deviceId}, State=${store.rover.movementState}, HC-SR04=${store.rover.latestDistanceCm !== null ? store.rover.latestDistanceCm + ' cm' : 'UNKNOWN'}, LastStopReason=${store.rover.lastStopReason ?? 'NONE'}.`,
     ].join('\n');
 

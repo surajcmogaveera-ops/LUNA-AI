@@ -14,6 +14,7 @@ export function OrbitalIntelligenceView({ events, onAskLunaOrbital }: OrbitalInt
   const [query, setQuery] = useState('');
   const [regimeFilter, setRegimeFilter] = useState<string>('ALL');
   const [selectedId, setSelectedId] = useState<string>(events[0]?.id ?? '');
+  const [screeningThresholdKm, setScreeningThresholdKm] = useState(5);
 
   const filtered = events.filter((ev) => {
     const matchesRegime = regimeFilter === 'ALL' || ev.orbitalRegime === regimeFilter;
@@ -40,6 +41,14 @@ export function OrbitalIntelligenceView({ events, onAskLunaOrbital }: OrbitalInt
 
   if (!active) return null;
 
+  const muKm3S2 = active?.orbitalRegime === 'LEO' || active?.orbitalRegime === 'GEO' ? 398600.44 : 4902.8;
+  const keplerPeriodMinutes =
+    active?.orbitalElements?.semiMajorAxisKm
+      ? Number(
+          ((2 * Math.PI * Math.sqrt(Math.pow(active.orbitalElements.semiMajorAxisKm, 3) / muKm3S2)) / 60).toFixed(1)
+        )
+      : null;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4">
@@ -47,12 +56,12 @@ export function OrbitalIntelligenceView({ events, onAskLunaOrbital }: OrbitalInt
           <div className="flex items-center gap-2">
             <Orbit className="h-4 w-4 text-violet-500" />
             <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-              SW-5 · Orbital Event & Conjunction Intelligence
+              Orbital Event & Conjunction Intelligence
             </h1>
             <TruthBadge mode={active.dataMode} compact />
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Historical conjunction case archive and cislunar screening timelines. Unavailable covariance fields are explicitly disclosed.
+            Historical conjunction case archive, Keplerian orbital period metrics, and screening threshold explorer. Unavailable covariance fields are explicitly disclosed.
           </p>
         </div>
 
@@ -77,6 +86,44 @@ export function OrbitalIntelligenceView({ events, onAskLunaOrbital }: OrbitalInt
             <Bot className="h-3.5 w-3.5" />
             Ask LUNA AI
           </button>
+        </div>
+      </div>
+
+      {/* Screening Threshold Explorer & Keplerian Period Bar */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-3.5 text-xs">
+        <div className="md:col-span-2 flex flex-col justify-center gap-1">
+          <div className="flex items-center justify-between font-mono text-[11px]">
+            <span className="text-slate-500">Educational Screening Threshold Explorer:</span>
+            <span className="font-semibold text-sky-700 dark:text-cyan-400">{screeningThresholdKm} km ({(screeningThresholdKm * 1000).toLocaleString()} m)</span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={25}
+            step={1}
+            value={screeningThresholdKm}
+            onChange={(e) => setScreeningThresholdKm(Number(e.target.value))}
+            className="w-full"
+          />
+          <div className="text-[11px] text-slate-500">
+            Selected Record Status:{' '}
+            {active.missDistanceMeters === null ? (
+              <strong className="text-slate-400">UNKNOWN (Missing miss distance)</strong>
+            ) : active.missDistanceMeters <= screeningThresholdKm * 1000 ? (
+              <strong className="text-amber-600 dark:text-amber-300">WITHIN SCREENING BOX (&le; {screeningThresholdKm} km)</strong>
+            ) : (
+              <strong className="text-emerald-600 dark:text-emerald-400">OUTSIDE SCREENING BOX (&gt; {screeningThresholdKm} km)</strong>
+            )}
+          </div>
+        </div>
+        <div className="rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#050b16] p-2.5 flex flex-col justify-center">
+          <div className="text-[10px] font-mono uppercase text-slate-500">Keplerian Orbital Period (Primary)</div>
+          <div className="mt-0.5 font-mono text-base font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            {keplerPeriodMinutes !== null ? `${keplerPeriodMinutes} min` : 'UNKNOWN'}
+          </div>
+          <div className="font-mono text-[10px] text-slate-500">
+            a = {active.orbitalElements?.semiMajorAxisKm?.toLocaleString() ?? 'N/A'} km
+          </div>
         </div>
       </div>
 

@@ -81,9 +81,9 @@ export function MissionReportsView({ onNotify }: MissionReportsViewProps) {
     y += 24;
 
     addBlock('1. Executive Summary', rep.executiveSummary);
-    addBlock('2. SW-1 Lunar Terrain Evidence', rep.terrainSummary);
-    addBlock('3. SW-2 Solar Activity Evidence', rep.solarSummary);
-    addBlock('4. SW-5 Orbital Conjunction Evidence', rep.orbitalSummary);
+    addBlock('2. Lunar Terrain Evidence', rep.terrainSummary);
+    addBlock('3. Solar Activity Evidence', rep.solarSummary);
+    addBlock('4. Orbital Conjunction Evidence', rep.orbitalSummary);
     addBlock('5. Tabletop Rover Operations', rep.roverSummary);
     addBlock('6. PRELIMINARY AI Interpretations', rep.aiInterpretations);
     addBlock('7. Limitations & Missing Information', [...rep.limitations, ...rep.missingInformation].join('\n- '));
@@ -135,9 +135,9 @@ export function MissionReportsView({ onNotify }: MissionReportsViewProps) {
         `Mission: ${active.missionIdentifier} | Generated: ${active.generatedAt}`,
         `Data Modes: ${active.dataModes.join(', ')}`,
         `\n## Executive Summary\n${active.executiveSummary}`,
-        `\n## SW-1 Terrain\n${active.terrainSummary}`,
-        `\n## SW-2 Solar\n${active.solarSummary}`,
-        `\n## SW-5 Orbital\n${active.orbitalSummary}`,
+        `\n## Lunar Terrain Evidence\n${active.terrainSummary}`,
+        `\n## Solar Activity Evidence\n${active.solarSummary}`,
+        `\n## Orbital Conjunction Evidence\n${active.orbitalSummary}`,
         `\n## Tabletop Rover\n${active.roverSummary}`,
         `\n## PRELIMINARY AI Interpretation\n${active.aiInterpretations}`,
         `\n## Limitations\n- ${active.limitations.join('\n- ')}`,
@@ -181,9 +181,9 @@ export function MissionReportsView({ onNotify }: MissionReportsViewProps) {
           >
             <option value="complete-brief">Complete Mission Brief</option>
             <option value="mission-overview">Mission Overview</option>
-            <option value="terrain">SW-1 Terrain Summary</option>
-            <option value="solar">SW-2 Solar Summary</option>
-            <option value="orbital">SW-5 Orbital Summary</option>
+            <option value="terrain">Lunar Terrain Summary</option>
+            <option value="solar">Solar Activity Summary</option>
+            <option value="orbital">Orbital Conjunction Summary</option>
             <option value="rover">Tabletop Rover Report</option>
           </select>
           <input
@@ -293,21 +293,21 @@ export function MissionReportsView({ onNotify }: MissionReportsViewProps) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded border border-slate-200 dark:border-slate-800 p-3">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold">SW-1 Lunar Terrain</span>
+                      <span className="font-semibold">Lunar Terrain</span>
                       <TruthBadge mode="SAMPLE" compact />
                     </div>
                     <p className="text-slate-600 dark:text-slate-300">{active.terrainSummary}</p>
                   </div>
                   <div className="rounded border border-slate-200 dark:border-slate-800 p-3">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold">SW-2 Solar Activity</span>
+                      <span className="font-semibold">Solar Activity</span>
                       <TruthBadge mode={(active.dataModes[1] as 'LIVE' | 'HISTORICAL') ?? 'LIVE'} compact />
                     </div>
                     <p className="text-slate-600 dark:text-slate-300">{active.solarSummary}</p>
                   </div>
                   <div className="rounded border border-slate-200 dark:border-slate-800 p-3">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold">SW-5 Orbital Events</span>
+                      <span className="font-semibold">Orbital Events</span>
                       <TruthBadge mode="HISTORICAL" compact />
                     </div>
                     <p className="text-slate-600 dark:text-slate-300">{active.orbitalSummary}</p>

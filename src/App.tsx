@@ -63,20 +63,43 @@ interface OverviewPayload {
   dataSources: DataSourceHealth[];
 }
 
-const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Compass }> = [
-  { id: 'overview', label: 'Mission Overview', icon: Compass },
-  { id: 'terrain', label: 'Lunar Terrain (SW-1)', icon: Mountain },
-  { id: 'solar', label: 'Solar Activity (SW-2)', icon: Sun },
-  { id: 'orbital', label: 'Orbital Events (SW-5)', icon: Orbit },
-  { id: 'rover', label: 'Tabletop Rover', icon: Cpu },
-  { id: 'luna-ai', label: 'LUNA AI & Media', icon: Bot },
-  { id: 'evidence', label: 'Evidence Explorer', icon: GitBranch },
-  { id: 'simulator', label: 'Mission Simulator', icon: PlayCircle },
-  { id: 'reports', label: 'Mission Reports', icon: FileText },
-  { id: 'knowledge', label: 'Knowledge Base', icon: BookOpen },
-  { id: 'data-sources', label: 'Data Sources', icon: Database },
-  { id: 'monitoring', label: 'System Monitoring', icon: Bell },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const NAV_GROUPS: Array<{
+  heading: string;
+  items: Array<{ id: NavSection; label: string; icon: typeof Compass }>;
+}> = [
+  {
+    heading: 'Mission Intelligence',
+    items: [
+      { id: 'overview', label: 'Mission Overview', icon: Compass },
+      { id: 'terrain', label: 'Lunar Terrain', icon: Mountain },
+      { id: 'solar', label: 'Solar Activity', icon: Sun },
+      { id: 'orbital', label: 'Orbital Events', icon: Orbit },
+    ],
+  },
+  {
+    heading: 'Robotics & AI',
+    items: [
+      { id: 'rover', label: 'Tabletop Rover', icon: Cpu },
+      { id: 'luna-ai', label: 'LUNA AI & Media', icon: Bot },
+      { id: 'knowledge', label: 'Knowledge Base', icon: BookOpen },
+    ],
+  },
+  {
+    heading: 'Analysis & Reports',
+    items: [
+      { id: 'evidence', label: 'Evidence Explorer', icon: GitBranch },
+      { id: 'simulator', label: 'Mission Simulator', icon: PlayCircle },
+      { id: 'reports', label: 'Mission Reports', icon: FileText },
+    ],
+  },
+  {
+    heading: 'Operations',
+    items: [
+      { id: 'data-sources', label: 'Data Sources', icon: Database },
+      { id: 'monitoring', label: 'System Monitoring', icon: Bell },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 export default function App() {
@@ -279,32 +302,41 @@ export default function App() {
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSection(item.id)}
-                  title={item.label}
-                  className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-sky-500/10 text-sky-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-sky-500/30 dark:border-cyan-500/30'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                  {!sidebarCollapsed && item.id === 'monitoring' && unackCount > 0 && (
-                    <span className="ml-auto font-mono text-[10px] font-bold text-amber-600 dark:text-amber-300">
-                      {unackCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <nav className="flex-1 overflow-y-auto p-2.5 space-y-4">
+            {NAV_GROUPS.map((grp) => (
+              <div key={grp.heading} className="space-y-0.5">
+                {!sidebarCollapsed && (
+                  <div className="px-2.5 pb-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
+                    {grp.heading}
+                  </div>
+                )}
+                {grp.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSection(item.id)}
+                      title={item.label}
+                      className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-medium transition-colors ${
+                        active
+                          ? 'bg-sky-500/10 text-sky-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-sky-500/30 dark:border-cyan-500/30'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                      {!sidebarCollapsed && item.id === 'monitoring' && unackCount > 0 && (
+                        <span className="ml-auto font-mono text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                          {unackCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           {!sidebarCollapsed && (
@@ -325,28 +357,35 @@ export default function App() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setSection(item.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-medium ${
-                        section === item.id
-                          ? 'bg-sky-500/10 text-sky-700 dark:text-cyan-300'
-                          : 'text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
+              <nav className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                {NAV_GROUPS.map((grp) => (
+                  <div key={grp.heading} className="space-y-0.5">
+                    <div className="px-2.5 pb-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
+                      {grp.heading}
+                    </div>
+                    {grp.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSection(item.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-medium ${
+                            section === item.id
+                              ? 'bg-sky-500/10 text-sky-700 dark:text-cyan-300'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </nav>
             </div>
             <div className="flex-1 bg-slate-950/60" onClick={() => setMobileMenuOpen(false)} />
@@ -411,6 +450,24 @@ export default function App() {
                   </span>
                 )}
               </button>
+
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setSection('settings')}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <span className="max-w-[110px] truncate">{user.displayName || user.email}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSection('settings')}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded border border-sky-600/50 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 dark:border-cyan-400/50 dark:text-cyan-300"
+                >
+                  Sign In
+                </button>
+              )}
             </div>
           </header>
 
@@ -516,6 +573,15 @@ export default function App() {
               </>
             )}
           </main>
+
+          <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#07101f]/80 px-6 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong>Lunar AI · Lunar Risk Desk</strong> — Independent Aerospace Mission Intelligence Workspace
+            </div>
+            <div className="font-mono text-[10px]">
+              Press ⌘K / Ctrl+K for Search · Educational & Research Prototype
+            </div>
+          </footer>
         </div>
       </div>
 

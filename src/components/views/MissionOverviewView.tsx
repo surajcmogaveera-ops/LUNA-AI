@@ -1,4 +1,20 @@
-import { Activity, AlertTriangle, ArrowRight, Bot, Cpu, FileText, Mountain, Orbit, RefreshCw, Sun } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Bot,
+  Cpu,
+  FileText,
+  GitBranch,
+  Globe2,
+  Mountain,
+  Orbit,
+  PlayCircle,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
 import type {
   ActivityEvent,
   DataSourceHealth,
@@ -59,84 +75,106 @@ export function MissionOverviewView({
 
   return (
     <div className="space-y-6">
-      {/* Mission Header & Scenario Selector */}
-      <section className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-sky-700 dark:text-cyan-400">
-              <span>LUNAR RISK DESK</span>
-              <span className="text-slate-400">·</span>
-              <span>MISSION {activeMissionId}</span>
-              <span className="text-slate-400">·</span>
-              <span>INDEPENDENT DOMAIN INTELLIGENCE</span>
+      {/* Flagship Mission Hero Showcase */}
+      <section className="relative overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#081222]">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-8 p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-sky-700 dark:text-cyan-400">
+                <span>LUNAR AI · MISSION INTELLIGENCE PLATFORM</span>
+                <span className="text-slate-400">·</span>
+                <span>{activeMissionId}</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                {activeScenario.name}
+              </h1>
+              <p className="max-w-2xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {activeScenario.description}
+              </p>
             </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {activeScenario.name}
-            </h1>
-            <p className="max-w-3xl text-sm text-slate-600 dark:text-slate-300">{activeScenario.description}</p>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('terrain')}
+                className="inline-flex items-center gap-1.5 rounded bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-700 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
+              >
+                <Mountain className="h-3.5 w-3.5" />
+                Explore Terrain & 3D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onAskLunaPrompt('Summarize the current independent evidence across Lunar Terrain, Solar Activity, Orbital Conjunctions, and Rover Operations including all missing fields.');
+                  onNavigate('luna-ai');
+                }}
+                className="inline-flex items-center gap-1.5 rounded border border-violet-500/50 bg-violet-500/10 px-3.5 py-2 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
+              >
+                <Bot className="h-3.5 w-3.5" />
+                Open LUNA AI Workspace
+              </button>
+              <button
+                type="button"
+                onClick={onGenerateReport}
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Generate Mission Brief
+              </button>
+              <button
+                type="button"
+                onClick={onRefreshSolar}
+                className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Sync NOAA
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-            <label className="flex flex-col gap-1">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Active Mission Scenario</span>
-              <select
-                value={activeScenario.id}
-                onChange={(e) => onSelectScenario(e.target.value)}
-                className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#050b16] px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100"
-              >
-                {scenarios.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.missionIdentifier})
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="lg:col-span-4 relative min-h-[210px] border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 bg-slate-950">
+            <img
+              src={primaryPlate?.imageUrl || '/src/assets/images/lunar_shackleton_rim_1795814300191.jpg'}
+              alt={primaryPlate?.name || 'Lunar South Pole Survey'}
+              className="h-full w-full object-cover opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#050b16] via-[#050b16]/35 to-transparent" />
+            <div className="absolute bottom-3 left-3 right-3 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-300">
+                  Active Target Sector
+                </span>
+                <TruthBadge mode={primaryPlate?.dataMode ?? 'SAMPLE'} compact />
+              </div>
+              <div className="text-xs font-semibold text-white truncate">{primaryPlate?.name}</div>
+              <div className="font-mono text-[10px] text-slate-300">{primaryPlate?.region}</div>
+            </div>
           </div>
         </div>
 
-        {/* Workspace Status Disclosure (No combined risk percentage) */}
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 border-t border-slate-200 dark:border-slate-800 pt-4">
-          <div className="md:col-span-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-slate-500">Workspace Status:</span>
-              <span className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                {activeScenario.workspaceStatus}
-              </span>
-              <span className="font-mono text-[11px] text-slate-500">
-                · Unacknowledged Alerts: <strong className="text-slate-900 dark:text-slate-100">{unackAlerts.length}</strong>
-              </span>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">{activeScenario.statusReason}</p>
+        {/* Scenario Switcher & Workspace Status Bar */}
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#050b16] px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Workspace Status:</span>
+            <span className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              {activeScenario.workspaceStatus}
+            </span>
+            <span className="text-slate-600 dark:text-slate-300">{activeScenario.statusReason}</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-start md:justify-end gap-2">
-            <button
-              type="button"
-              onClick={onRefreshSolar}
-              className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-mono text-[10px] uppercase text-slate-500">Scenario:</span>
+            <select
+              value={activeScenario.id}
+              onChange={(e) => onSelectScenario(e.target.value)}
+              className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0a1424] px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Sync NOAA
-            </button>
-            <button
-              type="button"
-              onClick={onGenerateReport}
-              className="inline-flex items-center gap-1.5 rounded border border-sky-600 bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-700 dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Generate Brief
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onAskLunaPrompt('Summarize the current independent evidence across Terrain, Solar, Orbital, and Rover modules including all missing fields.');
-                onNavigate('luna-ai');
-              }}
-              className="inline-flex items-center gap-1.5 rounded border border-violet-500/50 bg-violet-500/10 px-3 py-1.5 text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
-            >
-              <Bot className="h-3.5 w-3.5" />
-              Ask LUNA AI
-            </button>
+              {scenarios.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.missionIdentifier})
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </section>
@@ -149,20 +187,27 @@ export function MissionOverviewView({
               Independent Scientific Evidence Domains
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Terrain, Solar, and Orbital indices remain strictly separated—never merged into a single composite risk score.
+              Lunar Terrain, Solar Activity, and Orbital Events remain strictly separated—never merged into a single synthetic risk score.
             </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <TruthBadge mode="LIVE" compact />
+            <TruthBadge mode="SAMPLE" compact />
+            <TruthBadge mode="HISTORICAL" compact />
+            <TruthBadge mode="SIMULATED" compact />
+            <TruthBadge mode="PRELIMINARY" compact />
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* SW-1 Terrain */}
+          {/* Lunar Terrain */}
           <div className="flex flex-col justify-between rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Mountain className="h-4 w-4 text-sky-600 dark:text-cyan-400" />
                   <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                    SW-1 · Lunar Terrain
+                    Lunar Terrain
                   </span>
                 </div>
                 <TruthBadge mode={primaryPlate?.dataMode ?? 'SAMPLE'} compact />
@@ -215,14 +260,14 @@ export function MissionOverviewView({
             </div>
           </div>
 
-          {/* SW-2 Solar */}
+          {/* Solar Activity */}
           <div className="flex flex-col justify-between rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sun className="h-4 w-4 text-amber-500" />
                   <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                    SW-2 · Solar Activity
+                    Solar Activity
                   </span>
                 </div>
                 <TruthBadge mode={solar.dataMode} compact />
@@ -274,14 +319,14 @@ export function MissionOverviewView({
             </div>
           </div>
 
-          {/* SW-5 Orbital */}
+          {/* Orbital Events */}
           <div className="flex flex-col justify-between rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Orbit className="h-4 w-4 text-violet-500" />
                   <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                    SW-5 · Orbital Events
+                    Orbital Events
                   </span>
                 </div>
                 <TruthBadge mode={latestOrbital?.dataMode ?? 'HISTORICAL'} compact />
@@ -338,9 +383,52 @@ export function MissionOverviewView({
         </div>
       </section>
 
+      {/* Platform Capabilities Quick Directory */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          {
+            title: '3D Digital Twins & Analog Map',
+            desc: 'Interactive Three.js crater relief, orbital shells, & NASA DSN map',
+            icon: Globe2,
+            section: 'terrain' as NavSection,
+          },
+          {
+            title: 'Evidence Lineage Graph',
+            desc: 'Trace raw feeds & RAG passages to reports',
+            icon: GitBranch,
+            section: 'evidence' as NavSection,
+          },
+          {
+            title: '7-Scenario Simulator',
+            desc: 'Side-by-side edge-case & comm-loss testing',
+            icon: PlayCircle,
+            section: 'simulator' as NavSection,
+          },
+          {
+            title: 'Knowledge Base & Drive',
+            desc: 'Hybrid Gemini + BM25 RAG & PDF ingestion',
+            icon: BookOpen,
+            section: 'knowledge' as NavSection,
+          },
+        ].map((cap) => {
+          const Icon = cap.icon;
+          return (
+            <button
+              key={cap.title}
+              type="button"
+              onClick={() => onNavigate(cap.section)}
+              className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-3.5 text-left hover:border-sky-500/60 dark:hover:border-cyan-400/60 transition-colors"
+            >
+              <Icon className="h-4 w-4 text-sky-600 dark:text-cyan-400" />
+              <div className="mt-2 font-display text-xs font-semibold text-slate-900 dark:text-slate-100">{cap.title}</div>
+              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{cap.desc}</div>
+            </button>
+          );
+        })}
+      </section>
+
       {/* Hardware Demonstrator + Data Freshness + Recent Activity */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Rover Hardware Card */}
         <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
@@ -386,7 +474,6 @@ export function MissionOverviewView({
           </div>
         </div>
 
-        {/* Data Source Health Summary */}
         <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
@@ -400,7 +487,7 @@ export function MissionOverviewView({
               onClick={() => onNavigate('data-sources')}
               className="text-xs text-sky-700 dark:text-cyan-400 hover:underline"
             >
-              Details
+              Registry
             </button>
           </div>
 
@@ -427,7 +514,6 @@ export function MissionOverviewView({
           </div>
         </div>
 
-        {/* Recent Activity & Alerts */}
         <div className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
@@ -459,6 +545,26 @@ export function MissionOverviewView({
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Scientific Integrity Charter */}
+      <section className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0a1424] p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+          <div>
+            <strong className="text-slate-900 dark:text-slate-100">Provenance & Non-Fabrication Guarantee:</strong>{' '}
+            <span className="text-slate-600 dark:text-slate-300">
+              All metrics display explicit source timestamps, units, and uncertainty boundaries. Shadow-occluded terrain and disconnected sensors are reported as <code>UNKNOWN</code>.
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('evidence')}
+          className="shrink-0 font-mono text-[11px] uppercase text-sky-700 dark:text-cyan-400 hover:underline"
+        >
+          Inspect Evidence Graph →
+        </button>
       </section>
     </div>
   );

@@ -8,17 +8,17 @@ Lunar AI (**Lunar Risk Desk**) is a full-stack aerospace mission intelligence, s
 
 ## Core Capabilities
 
-### 1. SW-1 · Lunar Terrain Intelligence & Analog Network
+### 1. Lunar Terrain Intelligence & Analog Network
 - **Interactive Survey Plate Viewer**: Zoom, pan, toggle inspectable sector grids (`A1`–`C4`), inspect cell-level evidence drawers, place custom operator markers, compare two survey plates side by side, and upload custom survey imagery.
 - **Explicit Shadow Uncertainty**: Permanently Shadowed Regions (PSRs) and low-albedo pixels are marked `UNKNOWN` rather than extrapolated.
 - **3D Crater Relief & Analog Ground Map**: Interactive Three.js 3D terrain relief viewer and a Google Maps Platform geospatial map of terrestrial lunar analog testbeds and NASA Deep Space Network (DSN) stations.
 
-### 2. SW-2 · Solar Activity Intelligence (NOAA SWPC)
+### 2. Solar Activity Intelligence (NOAA SWPC)
 - **Live GOES X-Ray Flux**: Streams primary GOES `0.1–0.8 nm` (long) and `0.05–0.4 nm` (short) solar X-ray irradiance from the NOAA Space Weather Prediction Center (`services.swpc.noaa.gov`).
 - **Logarithmic Flare Classification & Quality Validation**: `1h`, `6h`, `12h`, `24h`, `3d`, and `7d` time windows with A/B/C/M/X reference thresholds, freshness indicators, CSV export, and automatic `HISTORICAL` archive fallback when offline.
 - **Isolated Research Panel**: Experimental spectral hardness ratios are quarantined under a `PRELIMINARY` badge and never presented as flare forecasts.
 
-### 3. SW-5 · Orbital Event & Conjunction Intelligence
+### 3. Orbital Event & Conjunction Intelligence
 - **Historical Case Archive**: Searchable conjunction archive including *LRO / Chandrayaan-2 (2021)*, *CAPSTONE / LRO (2023)*, *Iridium 33 / Cosmos 2251 (2009)*, and *Sentinel-1A Sub-Catalog Particle Impact (2016)*.
 - **Transparent Missing Fields**: Explicitly surfaces unavailable parameters (such as 6×6 state covariance matrices) alongside event timelines, JSON export, and a Three.js 3D Lunar Globe & Orbital Shell visualizer.
 

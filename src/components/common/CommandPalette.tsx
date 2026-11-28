@@ -20,9 +20,9 @@ interface CommandPaletteProps {
 
 const QUICK_COMMANDS: Array<{ label: string; keywords: string; section: NavSection; hint: string }> = [
   { label: 'Mission Overview Workspace', keywords: 'home dashboard overview', section: 'overview', hint: 'Nav' },
-  { label: 'SW-1 Lunar Terrain Intelligence', keywords: 'terrain crater shackleton map 3d', section: 'terrain', hint: 'SW-1' },
-  { label: 'SW-2 Solar Activity Intelligence', keywords: 'solar flare noaa goes xray flux', section: 'solar', hint: 'SW-2' },
-  { label: 'SW-5 Orbital Event Intelligence', keywords: 'orbital conjunction lro capstone debris', section: 'orbital', hint: 'SW-5' },
+  { label: 'Lunar Terrain Intelligence & Analog Map', keywords: 'terrain crater shackleton map 3d shadow', section: 'terrain', hint: 'Terrain' },
+  { label: 'Solar Activity Intelligence (NOAA GOES)', keywords: 'solar flare noaa goes xray flux blackout', section: 'solar', hint: 'Solar' },
+  { label: 'Orbital Conjunction & Debris Tracking', keywords: 'orbital conjunction lro capstone debris kepler', section: 'orbital', hint: 'Orbital' },
   { label: 'Tabletop Rover Operations', keywords: 'rover esp32 ultrasonic camera stop', section: 'rover', hint: 'Hardware' },
   { label: 'LUNA AI & Multimodal Studio', keywords: 'luna ai chat gemini rag image video voice', section: 'luna-ai', hint: 'AI' },
   { label: 'Evidence Explorer & Provenance Graph', keywords: 'evidence provenance graph trace', section: 'evidence', hint: 'Trace' },
