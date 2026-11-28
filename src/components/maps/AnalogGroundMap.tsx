@@ -185,7 +185,6 @@ export function AnalogGroundMap() {
               <APIProvider apiKey={apiKey}>
                 <GoogleMap
                   mapId="DEMO_MAP_ID"
-                  internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
                   center={center}
                   zoom={zoom}
                   onCameraChanged={(ev) => {

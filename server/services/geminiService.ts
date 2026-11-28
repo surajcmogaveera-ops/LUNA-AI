@@ -12,7 +12,7 @@ export function getGeminiClient(): GoogleGenAI {
       apiKey,
       httpOptions: {
         headers: {
-          'User-Agent': 'aistudio-build',
+          'User-Agent': 'lunar-ai-server',
         },
       },
     });

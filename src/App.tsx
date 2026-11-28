@@ -99,7 +99,7 @@ const NAV_GROUPS: Array<{
     heading: '03. AI & Evidence',
     shortTitle: 'AI & Evidence',
     items: [
-      { id: 'luna-ai', label: 'LUNA AI Studio', shortLabel: 'LUNA AI', icon: Bot },
+      { id: 'luna-ai', label: 'LUNA AI Workspace', shortLabel: 'LUNA AI', icon: Bot },
       { id: 'knowledge', label: 'Knowledge Base', shortLabel: 'Knowledge Base', icon: BookOpen },
       { id: 'evidence', label: 'Evidence Explorer', shortLabel: 'Evidence Graph', icon: GitBranch },
       { id: 'reports', label: 'Mission Reports', shortLabel: 'Reports', icon: FileText },
